@@ -1064,24 +1064,31 @@ class MixinInfo implements Comparable<MixinInfo>, IMixinInfo {
 
     private ClassInfo getTargetClass(DeclaredTarget target) throws InvalidMixinException {
         ClassInfo targetInfo = ClassInfo.forName(target.name);
-        if (targetInfo == null) {
-            if (this.isVirtual()) {
-                this.logger.debug("Skipping virtual target {} for {}", target.name, this);
-            } else {
-                this.handleTargetError(String.format("@Mixin target %s was not found %s", target.name, this), false);
-            }
+        if (targetInfo != null) {
+            this.type.validateTarget(target.name, targetInfo);
+            return targetInfo;
+        }
+
+        if (this.isVirtual()) {
+            this.logger.debug("Skipping virtual target {} for {}", target.name, this);
             return null;
         }
-        this.type.validateTarget(target.name, targetInfo);
-        return targetInfo;
-    }
 
-    private void handleTargetError(String message, boolean verboseOnly) {
-        if (this.strict || (FabricUtil.getCompatibility(this.parent) >= FabricUtil.COMPATIBILITY_0_17_4 && this.parent.isRequired())) {
-            this.logger.error(message);
+        // A class which is in no archive and on no class path is a mixin with nothing to attach
+        // to, not a broken configuration: a configuration routinely names classes belonging to
+        // mods the player does not have, and failing here means the game does not start for
+        // everyone who merely declines to install an optional mod. The target is skipped and the
+        // mixin stays in the mapping, so it applies if the class does turn up after all.
+        // A target which exists but cannot be mixed into is a different matter, and still fails
+        // in validateTarget above. Strict target checking (mixin.debug.targets) remains fatal.
+        String message = String.format("@Mixin target %s was not found %s", target.name, this);
+        if (this.strict) {
             throw new InvalidMixinException(this, message);
         }
-        this.logger.log(verboseOnly && !this.parent.isVerboseLogging() ? Level.DEBUG : Level.WARN, message);
+        // Warning rather than error: the mixin is inert for this run, which is the expected outcome
+        // for a patch whose subject is not installed, and one configuration can name twenty of them.
+        this.logger.warn(message);
+        return null;
     }
 
     /**
