@@ -928,6 +928,10 @@ class MixinInfo implements Comparable<MixinInfo>, IMixinInfo {
      */
     void validate() {
         if (this.pendingState == null) {
+            if (this.state != null) {
+                // Already validated and nothing is pending, validation is idempotent
+                return;
+            }
             throw new IllegalStateException("No pending validation state for " + this);
         }
         
