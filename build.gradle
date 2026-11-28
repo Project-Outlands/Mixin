@@ -135,8 +135,6 @@ sourceSets {
 }
 
 configurations {
-    stagingJar
-
     exampleImplementation       .extendsFrom implementation
     fernflowerImplementation    .extendsFrom implementation
     launchwrapperImplementation .extendsFrom implementation
@@ -165,14 +163,13 @@ potemkinModules {
 
 // Project dependencies
 dependencies {
+    // A dependency rather than a bundled copy: every host this targets already supplies both, and
+    // shipping a relocated copy meant a second, private Guava inside the jar which nothing else
+    // could share and which had to be kept in step with the one the game loads.
     def guava = 'com.google.guava:guava:21.0' // from mc1.12 onwards
     def gson = 'com.google.code.gson:gson:2.2.4'
-
-    stagingJar guava
-    stagingJar gson
-
     implementation guava
-    implementation 'com.google.code.gson:gson:2.2.4'
+    implementation gson
     if (Float.parseFloat(asmVersion) < 6) {
         implementation "org.ow2.asm:asm-debug-all:$asmVersion"
     }
@@ -347,7 +344,6 @@ task stagingJar(type: ShadowJar) {
     sourceSets.findAll { !(it.name =~ /example|test|modularityDummy/) }.each {
         from it.output
     }
-    configurations = [project.configurations.stagingJar]
     
     // JAR manifest configuration
     manifest.attributes(
@@ -364,7 +360,6 @@ task stagingJar(type: ShadowJar) {
     )
     
     mergeServiceFiles()
-    relocate 'com.google', 'org.spongepowered.include.com.google'
     archiveClassifier = "staging"
 }
 
@@ -444,9 +439,7 @@ ext.excludePomDeps = [
     'junit',
     'mockito-core',
     'mixin-asm-debug-all',
-    'log4j-core',
-    'guava',
-    'gson'
+    'log4j-core'
 ]
 
 // Publishing to Maven Central is opt-in: it needs credentials, and a build which only wants a
