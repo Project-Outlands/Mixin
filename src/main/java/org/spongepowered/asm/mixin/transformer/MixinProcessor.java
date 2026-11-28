@@ -159,6 +159,16 @@ class MixinProcessor {
      * Uninitialised mixin configuration bundles 
      */
     private final List<MixinConfig> pendingConfigs = new ArrayList<MixinConfig>();
+
+    /**
+     * Union of the targets of every prepared config, and each config's mixin package indexed by
+     * its first name segment. Both are derived from {@link #configs} and rebuilt whenever configs
+     * are added, so that {@link #couldTransformClass} does not have to walk every config for
+     * every class the loader asks about. Most classes hit neither, so that walk was paying for
+     * the full config list twice per class.
+     */
+    private Set<String> targets = Collections.<String>emptySet();
+    private Map<String, String[]> mixinPackages = Collections.<String, String[]>emptyMap();
     
     /**
      * Re-entrance detector
@@ -403,26 +413,79 @@ class MixinProcessor {
                 return true;
             }
 
-            for (MixinConfig config : this.configs) {
-                if (config.packageMatch(name)) {
-                    // If the class is in a mixin package, it may be transformed
-                    return true;
-                }
-            }
-
-            for (MixinConfig config : this.configs) {
-                if (config.hasMixinsFor(name)) {
-                    // If any config has mixins for the class, it may be transformed
-                    return true;
-                }
-            }
-
-            return false;
+            // If the class is in a mixin package, or any config has mixins for it, it may be transformed
+            return this.isMixinPackage(name) || this.targets.contains(name);
         } finally {
             this.lock.pop();
         }
     }
     
+    /**
+     * Rebuild the aggregated targets and mixin packages from {@link #configs}.
+     */
+    private void rebuildTransformLookup() {
+        Set<String> targets = new HashSet<String>();
+        Map<String, List<String>> packages = new HashMap<String, List<String>>();
+        for (MixinConfig config : this.configs) {
+            targets.addAll(config.getTargets());
+
+            String mixinPackage = config.getMixinPackage();
+            if (mixinPackage.isEmpty()) {
+                continue;
+            }
+            String key = MixinProcessor.firstSegment(mixinPackage);
+            List<String> forKey = packages.get(key);
+            if (forKey == null) {
+                packages.put(key, forKey = new ArrayList<String>());
+            }
+            if (!forKey.contains(mixinPackage)) {
+                forKey.add(mixinPackage);
+            }
+        }
+
+        Map<String, String[]> mixinPackages = new HashMap<String, String[]>(packages.size() * 2);
+        for (Map.Entry<String, List<String>> entry : packages.entrySet()) {
+            mixinPackages.put(entry.getKey(), entry.getValue().toArray(new String[0]));
+        }
+
+        this.targets = targets;
+        this.mixinPackages = mixinPackages;
+    }
+
+    /**
+     * Whether the class is in the mixin package of any prepared config. A package which prefixes
+     * a name shares the name's first segment, so the segment indexes the only packages which can
+     * match and the handful of them left are compared directly. This keeps the exact
+     * {@link MixinConfig#packageMatch} semantics, including a package which prefixes a class name
+     * without ending on a package boundary.
+     *
+     * @param className class name, in either dotted or internal form
+     * @return true if any config claims this class as part of its mixin package
+     */
+    private boolean isMixinPackage(String className) {
+        String[] candidates = this.mixinPackages.get(MixinProcessor.firstSegment(className));
+        if (candidates == null) {
+            return false;
+        }
+        for (String candidate : candidates) {
+            if (className.startsWith(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param className class or package name
+     * @return the name up to but excluding its first separator, in either dotted or internal form
+     */
+    private static String firstSegment(String className) {
+        int dot = className.indexOf('.');
+        int slash = className.indexOf('/');
+        int separator = dot < 0 ? slash : slash < 0 ? dot : Math.min(dot, slash);
+        return separator < 0 ? className : className.substring(0, separator);
+    }
+
     private boolean lockAndSelect(MixinEnvironment environment, String name) {
         boolean locked = this.lock.push().check();
 
@@ -626,6 +689,8 @@ class MixinProcessor {
         this.configs.addAll(this.pendingConfigs);
         Collections.sort(this.configs);
         this.pendingConfigs.clear();
+
+        this.rebuildTransformLookup();
         
         return totalMixins;
     }
