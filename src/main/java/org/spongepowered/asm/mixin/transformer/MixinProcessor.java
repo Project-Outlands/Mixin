@@ -341,8 +341,13 @@ class MixinProcessor {
                         mixins = new TreeSet<MixinInfo>();
                     }
                     
-                    // Get and sort mixins for the class
-                    mixins.addAll(config.getMixinsFor(name));
+                    // Get and sort mixins for the class, asking the plugin now that the class it
+                    // belongs to is being loaded
+                    for (MixinInfo mixin : config.getMixinsFor(name)) {
+                        if (mixin.shouldApplyMixin(name)) {
+                            mixins.add(mixin);
+                        }
+                    }
                 }
             }
             

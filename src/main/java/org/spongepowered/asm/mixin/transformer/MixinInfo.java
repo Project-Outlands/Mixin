@@ -839,6 +839,11 @@ class MixinInfo implements Comparable<MixinInfo>, IMixinInfo {
      * Strict target checks enabled
      */
     private final transient boolean strict;
+
+    /**
+     * Whether the config's plugin is bypassed for this mixin
+     */
+    private final transient boolean ignorePlugin;
     
     /**
      * Transformer extensions manager 
@@ -872,6 +877,7 @@ class MixinInfo implements Comparable<MixinInfo>, IMixinInfo {
         this.plugin = plugin;
         this.phase = parent.getEnvironment().getPhase();
         this.strict = parent.getEnvironment().getOption(Option.DEBUG_TARGETS);
+        this.ignorePlugin = ignorePlugin;
         this.extensions = extensions;
         
         // Read the class bytes and transform
@@ -979,9 +985,11 @@ class MixinInfo implements Comparable<MixinInfo>, IMixinInfo {
                 this.logger.error(message);
             }
             
-            if (this.shouldApplyMixin(ignorePlugin, declaredTarget.name)) {
-                declaredTargets.add(declaredTarget);
-            }
+            // The plugin is asked when the mixin is applied, not while it is being constructed.
+            // A companion plugin routinely asks the loader about the mod it belongs to, and during
+            // preparation that answer can still be "not loaded yet" - a mod whose config is
+            // prepared while the mod list is being built is exactly that case.
+            declaredTargets.add(declaredTarget);
         }
         return declaredTargets;
     }
@@ -1012,9 +1020,20 @@ class MixinInfo implements Comparable<MixinInfo>, IMixinInfo {
      * @param targetName target class name
      * @return true if the mixin should be a pplied
      */
+    @Deprecated
     private boolean shouldApplyMixin(boolean ignorePlugin, String targetName) {
+        return this.shouldApplyMixin(targetName);
+    }
+
+    /**
+     * Ask the config's plugin whether this mixin should be applied to the supplied target.
+     *
+     * @param targetName target class name
+     * @return true if the plugin allows the mixin to be applied to this target
+     */
+    public boolean shouldApplyMixin(String targetName) {
         Section pluginTimer = this.profiler.begin("plugin");
-        boolean result = ignorePlugin || this.plugin.shouldApplyMixin(targetName, this.className);
+        boolean result = this.ignorePlugin || this.plugin.shouldApplyMixin(targetName, this.className);
         pluginTimer.end();
         return result;
     }
