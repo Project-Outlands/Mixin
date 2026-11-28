@@ -458,7 +458,7 @@ tasks.publish.dependsOn tasks.named("publishMixinCentralPortalBundle")
 publishing {
     publications {
         developer(MavenPublication) { publication ->
-            groupId = project.group
+            groupId = project.findProperty('publishGroup') ?: project.group
             artifactId = project.base.archivesName.get()
             version = project.version
 

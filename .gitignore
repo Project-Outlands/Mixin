@@ -72,3 +72,6 @@ nb-configuration.xml
 *.ipr
 *.iws
 
+# Tooling #
+#########
+.serena
