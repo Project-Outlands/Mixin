@@ -53,13 +53,11 @@ module org.spongepowered.mixin {
     //
     requires static jopt.simple;
     
-    // Guava, by file name and official module
+    // Guava and Gson, by their official module names. They used to be reached under the automatic
+    // names guava and gson as well, which is why empty "potemkin" jars existed for the other two;
+    // the releases this now compiles against are proper modules.
     requires static com.google.common;
-    requires static guava;
-    
-    // Gson, by file name and official module
     requires static com.google.gson;
-    requires static gson;
 
     // Gson's module dependencies
     // Optional dependency on java.sql

@@ -24,7 +24,6 @@ apply plugin: 'checkstyle'
 apply plugin: 'maven-publish'
 apply plugin: 'eclipse'
 apply plugin: 'idea'
-apply plugin: 'potemkin-modules'
 
 // Default tasks
 defaultTasks 'check', 'build'
@@ -152,22 +151,15 @@ configurations {
     }
 }
 
-// Because Mixin aims to support a variety of environments, we have to be able to run with older versions of GSON and Guava that lack official module
-// names. This means the same library may appear with multiple module names. We want to be able to link our module with either of these two at
-// runtime, without having to have two versions of the library on our compile-time module path. To do this, we generate empty "potemkin" jars with
-// *only* a module descriptor for the module we want to be able to compile against.
-potemkinModules {
-    module 'com.google.gson'
-    module 'com.google.common'
-}
-
 // Project dependencies
 dependencies {
     // A dependency rather than a bundled copy: every host this targets already supplies both, and
     // shipping a relocated copy meant a second, private Guava inside the jar which nothing else
     // could share and which had to be kept in step with the one the game loads.
-    def guava = 'com.google.guava:guava:21.0' // from mc1.12 onwards
-    def gson = 'com.google.code.gson:gson:2.2.4'
+    // The versions the host this targets ships; the 1.12.2 minimum these used to be pinned to
+    // (21.0) is no longer what anything here runs against.
+    def guava = 'com.google.guava:guava:33.8.0-jre'
+    def gson = 'com.google.code.gson:gson:2.15.0'
     implementation guava
     implementation gson
     if (Float.parseFloat(asmVersion) < 6) {
