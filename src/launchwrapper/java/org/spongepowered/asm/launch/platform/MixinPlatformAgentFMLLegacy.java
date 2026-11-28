@@ -44,7 +44,6 @@ import org.spongepowered.asm.launch.platform.container.ContainerHandleURI;
 import org.spongepowered.asm.launch.platform.container.IContainerHandle;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.MixinEnvironment.Phase;
-import org.spongepowered.asm.mixin.extensibility.IRemapper;
 import org.spongepowered.asm.service.mojang.MixinServiceLaunchWrapper;
 import org.spongepowered.asm.util.Constants;
 import org.spongepowered.asm.util.IConsumer;
@@ -76,7 +75,6 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
     private static final String GET_IGNORED_MODS_METHOD = "getIgnoredMods";
     private static final String GET_IGNORED_MODS_METHOD_LEGACY = "getLoadedCoremods";
     
-    private static final String FML_REMAPPER_ADAPTER_CLASS = "org.spongepowered.asm.bridge.RemapperAdapterFML";
     private static final String FML_CMDLINE_COREMODS = "fml.coreMods.load";
     private static final String FML_PLUGIN_WRAPPER_CLASS = "FMLPluginWrapper";
     private static final String FML_CORE_MOD_INSTANCE_FIELD = "coreModInstance";
@@ -398,20 +396,7 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
     public void init() {
         if (this.getCoreModManagerClass() != null) {
 //          MixinEnvironment.registerPhaseProvider(MixinPlatformAgentFMLLegacy.class.getName() + "$PhaseProvider");
-          this.injectRemapper();
       }
-    }
-
-    private void injectRemapper() {
-        try {
-            MixinPlatformAgentAbstract.logger.debug("Creating FML remapper adapter: {}", MixinPlatformAgentFMLLegacy.FML_REMAPPER_ADAPTER_CLASS);
-            Class<?> clFmlRemapperAdapter = Class.forName(MixinPlatformAgentFMLLegacy.FML_REMAPPER_ADAPTER_CLASS, true, Launch.classLoader);
-            Method mdCreate = clFmlRemapperAdapter.getDeclaredMethod("create");
-            IRemapper remapper = (IRemapper)mdCreate.invoke(null);
-            MixinEnvironment.getDefaultEnvironment().getRemappers().add(remapper);
-        } catch (Exception ex) {
-            MixinPlatformAgentAbstract.logger.debug("Failed instancing FML remapper adapter, things will probably go horribly for notch-obf'd mods!");
-        }
     }
 
     /* (non-Javadoc)
