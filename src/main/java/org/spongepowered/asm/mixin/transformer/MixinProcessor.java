@@ -551,8 +551,15 @@ class MixinProcessor {
             return;
         }
         
-        int unvisitedCount = Mixins.getUnvisitedCount();
-        if (unvisitedCount > 0 && this.transformedCount == 0) {
+        // Configs can arrive at any point, and a config is only added once its owner has decided
+        // to, so preparing it as soon as it appears is what keeps late ones from being skipped:
+        // the previous rule only selected while nothing had been transformed yet, which meant a
+        // config registered after the first transform was never selected at all.
+        //
+        // Preparing here cannot cost a class which already went past: it would not have been
+        // targeted by a config which did not exist. A class transformed before its config arrived
+        // is the one case which misses out, and it is inherent to preparing lazily.
+        if (Mixins.getUnvisitedCount() > 0) {
             this.select(environment);
         }
     }
