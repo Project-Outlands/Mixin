@@ -457,8 +457,10 @@ class MixinApplicatorStandard {
             if (target != null) {
                 Annotations.merge(shadow, target);
                 
-                // Strip the FINAL flag from @Mutable fields
-                if (entry.getValue().isDecoratedMutable()) {
+                // Strip the FINAL flag from @Mutable fields, and from @Final ones: an @Final mixin
+                // field documents that the target field is final and expects to be able to write
+                // it, which newer JVMs reject outright unless the field is no longer final.
+                if (entry.getValue().isDecoratedMutable() || entry.getValue().isDecoratedFinal()) {
                     target.access &= ~Opcodes.ACC_FINAL;
                 }
             }

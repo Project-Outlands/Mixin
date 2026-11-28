@@ -664,22 +664,10 @@ public class MixinTargetContext extends ClassContext implements IMixinContext {
                 continue;
             }
             Field shadowField = shadow.getValue();
-            if (shadowField.isDecoratedFinal()) {
-                if (shadowField.isDecoratedMutable()) {
-                    if (this.mixin.getParent().getEnvironment().getOption(Option.DEBUG_VERBOSE)) {
-                        MixinTargetContext.logger.warn("Write access to @Mutable @Final field {} in {}::{}", shadowField, this.mixin, method.name);
-                    }                    
-                } else {
-                    if (Constants.CTOR.equals(method.name) || Constants.CLINIT.equals(method.name)) {
-                        MixinTargetContext.logger.warn("@Final field {} in {} should be final", shadowField, this.mixin);
-                    } else {
-                        MixinTargetContext.logger.error("Write access detected to @Final field {} in {}::{}", shadowField, this.mixin, method.name);
-                        if (this.mixin.getParent().getEnvironment().getOption(Option.DEBUG_VERIFY)) {
-                            throw new InvalidMixinException(this.mixin, "Write access detected to @Final field " + shadowField + " in " + this.mixin
-                                    + "::" + method.name);
-                        }
-                    }                    
-                }
+            if (shadowField.isDecoratedFinal() && !shadowField.isDecoratedMutable()
+                    && this.mixin.getParent().getEnvironment().getOption(Option.DEBUG_VERBOSE)) {
+                // The field is made writable when the shadow field is merged, see mergeShadowFields
+                MixinTargetContext.logger.warn("Write access to @Final field {} in {}::{}", shadowField, this.mixin, method.name);
             }
             return;
         }
