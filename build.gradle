@@ -36,8 +36,13 @@ base {
     archivesName = 'sponge-mixin'
 }
 
+// Upstream marks builds which did not come from CI with -local so that a developer's jar cannot pass
+// for a release. Here the release is published from the same machine that builds the local ones, so
+// the marker is chosen rather than detected: -Prelease builds the version which is published, and
+// anything else stays marked as local.
 def ENV = System.getenv()
-if (!ENV.CI) {
+ext.releaseBuild = ENV.CI || project.hasProperty('release')
+if (!releaseBuild) {
     version = version + "-local"
 }
 
@@ -558,12 +563,18 @@ remoteSign {
     sign publishing.publications.developer
 }
 
-// A task to ensure that the version being released has not already been released.
+// A task to ensure that the version being released has not already been released. There is nothing
+// to check against when publishing locally, so the task does nothing in that case.
 task checkVersion {
     doFirst {
-        def xml = new URL("https://maven.fabricmc.net/net/fabricmc/sponge-mixin/maven-metadata.xml").text
-        def metadata = new groovy.xml.XmlSlurper().parseText(xml)
-        def versions = metadata.versioning.versions.version*.text();
+        def repository = ENV.MAVEN_URL
+        if (!repository) {
+            return
+        }
+        def groupPath = (project.findProperty('publishGroup') ?: project.group).toString().replace('.', '/')
+        def url = repository.replaceAll('/+$', '') + "/${groupPath}/${project.base.archivesName.get()}/maven-metadata.xml"
+        def metadata = new groovy.xml.XmlSlurper().parseText(new URL(url).text)
+        def versions = metadata.versioning.versions.version*.text()
         if (versions.contains(version)) {
             throw new RuntimeException("${version} has already been released!")
         }
@@ -571,3 +582,14 @@ task checkVersion {
 }
 
 publish.mustRunAfter checkVersion
+
+// Putting a -local build into a repository hands out a jar which says of itself that it is a
+// development build, and consumers end up pinning the suffix. Refuse instead, and say how to
+// build the version which is meant to be published.
+tasks.withType(org.gradle.api.publish.maven.tasks.PublishToMavenRepository).configureEach {
+    doFirst {
+        if (!project.releaseBuild) {
+            throw new GradleException("${project.version} is a local build; pass -Prelease to publish it as ${project.buildVersion}+mixin.${project.upstreamMixinVersion}")
+        }
+    }
+}
