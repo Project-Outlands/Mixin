@@ -48,7 +48,6 @@ ext.packaging = 'jar'
 
 // Define variables
 ext.asmVersion = project.hasProperty("asmVersion") ? asmVersion : '9.0'
-ext.legacyForgeAsmVersion = project.hasProperty("legacyForgeAsmVersion") ? asmVersion : '5.0.3'
 
 java {
     modularity.inferModulePath = false
@@ -78,12 +77,7 @@ repositories {
 }
 
 sourceSets {
-    legacy {
-        ext.languageVersion = 25
-        ext.compatibility = '1.8'
-    }
     main {
-        compileClasspath += legacy.output
         ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
@@ -102,12 +96,6 @@ sourceSets {
         compileClasspath += main.output
         ext.languageVersion = 25
         ext.compatibility = '1.8'
-    }
-    bridge {
-        compileClasspath += main.output
-        ext.languageVersion = 25
-        ext.compatibility = '1.8'
-        ext.modularityExcluded = true
     }
     example {
         compileClasspath += main.output
@@ -229,18 +217,13 @@ dependencies {
     }
     modlauncher9Implementation 'cpw.mods:securejarhandler:2.1.24'
     
-    // asm bridge
-    bridgeImplementation 'org.apache.logging.log4j:log4j-core:2.0-beta9'
-    bridgeImplementation "org.ow2.asm:asm-commons:$legacyForgeAsmVersion"
     
-    legacyImplementation "org.ow2.asm:asm-tree:$asmVersion"
     
     modularityCompileOnly 'org.apache.logging.log4j:log4j-core:2.11.2'
 }
 
 javadoc {
     exclude '**/throwables'
-    classpath += sourceSets.legacy.output
     source sourceSets.ap.allJava
     options.encoding = 'UTF-8'
     exclude {

@@ -29,7 +29,6 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
-import org.spongepowered.asm.mixin.MixinEnvironment.Option;
 import org.spongepowered.asm.mixin.gen.throwables.InvalidAccessorException;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.transformer.ClassInfo.Method;
@@ -67,10 +66,11 @@ public class AccessorGeneratorFieldSetter extends AccessorGeneratorField {
             return;
         }
         
-        if (this.info.getMixin().getOption(Option.DEBUG_VERBOSE)) {
-            MixinService.getService().getLogger("mixin").warn("{} for final field {}::{} is not @Mutable", this.info,
-                    ((MixinTargetContext)this.info.getMixin()).getTarget(), this.targetField.name);
-        }                    
+        // An accessor setter exists to write the field, so a setter which targets a final field
+        // makes that field writable instead of demanding @Mutable on the accessor.
+        this.mutable = true;
+        MixinService.getService().getLogger("mixin").warn("{} for final field {}::{} is not @Mutable, the field will be made writable",
+                this.info, ((MixinTargetContext)this.info.getMixin()).getTarget(), this.targetField.name);
     }
 
     /* (non-Javadoc)
