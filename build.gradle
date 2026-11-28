@@ -11,7 +11,7 @@ buildscript {
 
 plugins {
     id "me.modmuss50.remotesign" version "0.5.0"
-    id "com.gradleup.shadow"  version "9.0.0-beta17"
+    id "com.gradleup.shadow" version "9.6.1"
     id "dev.lukebemish.central-portal-publishing" version "0.1.7"
 }
 
@@ -55,8 +55,8 @@ java {
     disableAutoTargetJvm()
 
     // Minimum version of Java required
-    sourceCompatibility = '1.8'
-    targetCompatibility = '1.8'
+    sourceCompatibility = '25'
+    targetCompatibility = '25'
 }
 
 // Project repositories
@@ -79,33 +79,33 @@ repositories {
 
 sourceSets {
     legacy {
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     main {
         compileClasspath += legacy.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     ap {
         compileClasspath += main.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     fernflower {
         compileClasspath += main.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
         ext.modularityExcluded = true
     }
     agent {
         compileClasspath += main.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     bridge {
         compileClasspath += main.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
         ext.modularityExcluded = true
     }
@@ -119,27 +119,27 @@ sourceSets {
     }
     launchwrapper {
         compileClasspath += main.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     modlauncher {
         compileClasspath += main.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     modlauncher4 {
         compileClasspath += main.output
         compileClasspath += modlauncher.output
-        ext.languageVersion = 8
+        ext.languageVersion = 25
         ext.compatibility = '1.8'
     }
     modlauncher9 {
-        ext.languageVersion = 16
+        ext.languageVersion = 25
         compileClasspath += main.output
         compileClasspath += modlauncher.output
     }
     modularity {
-        ext.languageVersion = 16
+        ext.languageVersion = 25
         ext.modularityExcluded = true // don't add ourselves
     }
     modularityDummy {}
