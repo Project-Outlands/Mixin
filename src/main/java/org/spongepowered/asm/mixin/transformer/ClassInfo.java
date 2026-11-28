@@ -509,7 +509,7 @@ public final class ClassInfo {
         @SuppressWarnings("unchecked")
         public Method(MethodNode method, boolean injected) {
             super(Type.METHOD, method.name, method.desc, method.access, injected);
-            this.frames = this.gatherFrames(method);
+            this.frames = ClassInfo.gatherFrames(method);
             this.setUnique(Annotations.getVisible(method, Unique.class) != null);
             this.isAccessor = Annotations.getSingleVisible(method, Accessor.class, Invoker.class) != null;
             boolean decoratedFinal = Annotations.getVisible(method, Final.class) != null;
@@ -532,21 +532,10 @@ public final class ClassInfo {
             this.frames = null;
         }
 
-        private List<FrameData> gatherFrames(MethodNode method) {
-            List<FrameData> frames = new ArrayList<FrameData>();
-            for (Iterator<AbstractInsnNode> iter = method.instructions.iterator(); iter.hasNext();) {
-                AbstractInsnNode insn = iter.next();
-                if (insn instanceof FrameNode) {
-                    frames.add(new FrameData(method.instructions.indexOf(insn), (FrameNode)insn, Bytecode.getFirstNonArgLocalIndex(method)));
-                }
-            }
-            return frames;
-        }
-
         public List<FrameData> getFrames() {
             return this.frames;
         }
-        
+
         @Override
         public ClassInfo getOwner() {
             return ClassInfo.this;
@@ -977,6 +966,29 @@ public final class ClassInfo {
         } else {
             this.methods.add(new Method(method, injected));
         }
+    }
+
+    /**
+     * Collect the stack map frames of a method into {@link FrameData} records.
+     *
+     * <p>Extracted so that consumers holding the real {@link MethodNode} can recompute the
+     * frames of a method whose {@link ClassInfo} carries none. That happens when the class
+     * metadata was built from a class node which has no bytecode, for example one synthesised
+     * from an external class index. Callers must pass the node they are about to transform,
+     * not a stand-in: only that node has the instructions.</p>
+     *
+     * @param method method to collect frames from
+     * @return frame data, empty when the method has no stack map frames
+     */
+    public static List<FrameData> gatherFrames(MethodNode method) {
+        List<FrameData> frames = new ArrayList<FrameData>();
+        for (Iterator<AbstractInsnNode> iter = method.instructions.iterator(); iter.hasNext();) {
+            AbstractInsnNode insn = iter.next();
+            if (insn instanceof FrameNode) {
+                frames.add(new FrameData(method.instructions.indexOf(insn), (FrameNode)insn, Bytecode.getFirstNonArgLocalIndex(method)));
+            }
+        }
+        return frames;
     }
 
     /**
@@ -2104,8 +2116,15 @@ public final class ClassInfo {
                 }
             } catch (Exception ex) {
                 ClassInfo.logger.catching(Level.TRACE, ex);
-                ClassInfo.logger.warn("Error loading class: {} ({}: {})", className, ex.getClass().getName(), ex.getMessage());
-//                ex.printStackTrace();
+                // The class may not be readable yet because its archive has not been added to the
+                // class path, but the service's class index may already describe it.
+                ClassNode scanned = ScannedClassNode.synthesize(className);
+                if (scanned != null) {
+                    ClassInfo.logger.debug("Using indexed metadata for {} ({}: {})", className, ex.getClass().getName(), ex.getMessage());
+                    info = new ClassInfo(scanned);
+                } else {
+                    ClassInfo.logger.warn("Error loading class: {} ({}: {})", className, ex.getClass().getName(), ex.getMessage());
+                }
             }
 
             // Put null in the cache if load failed

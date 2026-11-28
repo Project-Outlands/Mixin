@@ -512,6 +512,11 @@ public final class Locals {
             throw new LVTGeneratorError("Could not locate method metadata for " + method.name + " generating LVT in " + classNode.name);
         }
         List<FrameData> frames = methodInfo.getFrames();
+        if (frames == null || frames.isEmpty()) {
+            // The cached ClassInfo may have been built from a class node without bytecode (built
+            // from the service's class index), so recompute the frames from the node in hand.
+            frames = ClassInfo.gatherFrames(method);
+        }
 
         // Initialize the frame with "this" and method parameters
         LocalVariableNode[] initialLocals = getInitialMethodLocals(method, classNode, fabricCompatibility);
@@ -697,6 +702,10 @@ public final class Locals {
             throw new LVTGeneratorError("Could not locate method metadata for " + method.name + " generating LVT in " + classNode.name);
         }
         List<FrameData> frames = methodInfo.getFrames();
+        if (frames == null || frames.isEmpty()) {
+            // See the other call site above
+            frames = ClassInfo.gatherFrames(method);
+        }
 
         LocalVariableNode[] frame = new LocalVariableNode[method.maxLocals];
         int local = 0, index = 0;
