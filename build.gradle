@@ -5,7 +5,8 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.guardsquare:proguard-gradle:' + (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_11) ? '7.5.0' : '7.1.0')
+        // 7.8 is the first release which reads Java 25 class files (major 69)
+        classpath 'com.guardsquare:proguard-gradle:7.10.0'
     }
 }
 
