@@ -449,12 +449,18 @@ ext.excludePomDeps = [
     'gson'
 ]
 
-centralPortalPublishing.bundle('mixin') {
-    username = ENV.MAVEN_CENTRAL_USERNAME
-    password = ENV.MAVEN_CENTRAL_PASSWORD
-}
+// Publishing to Maven Central is opt-in: it needs credentials, and a build which only wants a
+// local or private-repository publish must not be made to fail without them.
+def centralEnabled = ENV.MAVEN_CENTRAL_USERNAME && ENV.MAVEN_CENTRAL_PASSWORD
 
-tasks.publish.dependsOn tasks.named("publishMixinCentralPortalBundle")
+if (centralEnabled) {
+    centralPortalPublishing.bundle('mixin') {
+        username = ENV.MAVEN_CENTRAL_USERNAME
+        password = ENV.MAVEN_CENTRAL_PASSWORD
+    }
+
+    tasks.publish.dependsOn tasks.named("publishMixinCentralPortalBundle")
+}
 
 publishing {
     publications {
@@ -546,7 +552,9 @@ publishing {
             }
         }
 
-        centralPortalPublishing.portalBundle(':', 'mixin')
+        if (centralEnabled) {
+            centralPortalPublishing.portalBundle(':', 'mixin')
+        }
     }
 }
 
